@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星沉窗畔</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #03050d;
+      --ink: #f7f3ff;
+      --muted: rgba(223, 216, 242, 0.72);
+      --line: rgba(220, 210, 255, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      min-height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: ui-serif, "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(123, 105, 211, 0.22), transparent 30rem),
+        radial-gradient(circle at 18% 18%, rgba(77, 91, 155, 0.24), transparent 22rem),
+        radial-gradient(circle at 84% 78%, rgba(151, 120, 220, 0.15), transparent 24rem),
+        linear-gradient(180deg, #02030a 0%, #070b18 52%, #02030a 100%);
+    }
+
+    body::before,
+    body::after {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      content: "";
+    }
+
+    body::before {
+      z-index: 1;
+      background:
+        linear-gradient(90deg, transparent 0 13%, rgba(224, 218, 255, 0.11) 13.15%, transparent 13.35% 86%, rgba(224, 218, 255, 0.08) 86.15%, transparent 86.35%),
+        linear-gradient(180deg, transparent 0 21%, rgba(224, 218, 255, 0.08) 21.15%, transparent 21.35% 82%, rgba(224, 218, 255, 0.06) 82.15%, transparent 82.35%);
+      opacity: 0.42;
+      mask-image: radial-gradient(circle at 50% 44%, black 0 48%, transparent 76%);
+    }
+
+    body::after {
+      z-index: 2;
+      background:
+        radial-gradient(circle at center, transparent 42%, rgba(0, 0, 0, 0.42) 100%),
+        linear-gradient(180deg, rgba(2, 3, 10, 0.05), rgba(2, 3, 10, 0.42));
+    }
+
+    #nightCanvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .page {
+      position: relative;
+      z-index: 3;
+      display: grid;
+      min-height: 100vh;
+      min-height: 100svh;
+      padding: 38px 22px;
+      place-items: center;
+    }
+
+    .scene {
+      position: relative;
+      display: grid;
+      width: min(100%, 980px);
+      min-height: min(760px, calc(100svh - 76px));
+      grid-template-rows: auto minmax(280px, 1fr) auto;
+      align-items: center;
+      justify-items: center;
+      gap: 24px;
+      text-align: center;
+    }
+
+    .poem {
+      display: flex;
+      width: min(100%, 900px);
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 14px;
+      margin: 0;
+      color: rgba(249, 246, 255, 0.95);
+      font-size: clamp(1.05rem, 2.45vw, 1.62rem);
+      font-weight: 500;
+      line-height: 1.8;
+      letter-spacing: 0;
+      text-shadow:
+        0 0 18px rgba(186, 167, 255, 0.32),
+        0 0 42px rgba(113, 127, 201, 0.28);
+    }
+
+    .poem span {
+      display: inline-block;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translateY(12px);
+      animation: verseIn 900ms ease forwards;
+      animation-delay: calc(var(--i) * 420ms + 240ms);
+    }
+
+    .stage {
+      position: relative;
+      display: grid;
+      width: min(430px, 74vw);
+      aspect-ratio: 1;
+      place-items: center;
+      isolation: isolate;
+    }
+
+    .stage::before {
+      position: absolute;
+      inset: 9%;
+      border: 1px solid rgba(224, 215, 255, 0.16);
+      border-radius: 999px;
+      box-shadow:
+        0 0 70px rgba(149, 124, 255, 0.18),
+        inset 0 0 56px rgba(158, 134, 255, 0.12);
+      content: "";
+      animation: ringBreath 6s ease-in-out infinite;
+    }
+
+    .stage::after {
+      position: absolute;
+      width: 58%;
+      aspect-ratio: 1;
+      border-radius: 999px;
+      background:
+        radial-gradient(circle, rgba(234, 228, 255, 0.28), transparent 48%),
+        radial-gradient(circle, rgba(132, 112, 255, 0.26), transparent 72%);
+      filter: blur(18px);
+      opacity: 0.76;
+      content: "";
+      animation: heartGlow 5s ease-in-out infinite;
+    }
+
+    .heart-wrap {
+      position: relative;
+      z-index: 2;
+      width: 48%;
+      min-width: 150px;
+      max-width: 210px;
+      filter:
+        drop-shadow(0 0 16px rgba(232, 220, 255, 0.72))
+        drop-shadow(0 0 44px rgba(157, 116, 255, 0.74));
+      transform-style: preserve-3d;
+      animation: heartSpin 11s linear infinite, heartFloat 4.4s ease-in-out infinite;
+    }
+
+    .heart-svg {
+      display: block;
+      width: 100%;
+      overflow: visible;
+    }
+
+    .heart-shape {
+      fill: url(#heartGradient);
+      stroke: rgba(255, 255, 255, 0.48);
+      stroke-width: 1.2;
+    }
+
+    .heart-highlight {
+      fill: url(#heartLight);
+      mix-blend-mode: screen;
+      opacity: 0.95;
+    }
+
+    .secret {
+      width: min(100%, 620px);
+      min-height: 3.8em;
+      margin: 0;
+      color: rgba(238, 232, 255, 0.86);
+      font-size: clamp(0.94rem, 2.4vw, 1.08rem);
+      line-height: 1.9;
+      opacity: 0;
+      transform: translateY(12px);
+      text-shadow: 0 0 24px rgba(190, 170, 255, 0.3);
+      transition: opacity 900ms ease, transform 900ms ease;
+    }
+
+    .actions {
+      display: flex;
+      min-height: 46px;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    button {
+      min-height: 44px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      padding: 0 22px;
+      color: var(--ink);
+      font: 500 0.95rem/1 ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      letter-spacing: 0;
+      cursor: pointer;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button:focus-visible {
+      outline: 2px solid rgba(237, 230, 255, 0.9);
+      outline-offset: 4px;
+    }
+
+    .primary {
+      color: #0b0e1d;
+      background: linear-gradient(135deg, #faf7ff, #d8d0ff 45%, #9f8cff);
+      box-shadow:
+        0 12px 42px rgba(143, 122, 255, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    .ghost {
+      border-color: var(--line);
+      background: rgba(255, 255, 255, 0.055);
+      box-shadow: 0 0 24px rgba(139, 119, 255, 0.12);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .page.revealed .secret {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .page.revealed .heart-wrap {
+      filter:
+        drop-shadow(0 0 22px rgba(250, 247, 255, 0.86))
+        drop-shadow(0 0 78px rgba(185, 164, 255, 0.76))
+        drop-shadow(0 0 118px rgba(106, 126, 212, 0.34));
+    }
+
+    @keyframes verseIn {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes ringBreath {
+      0%, 100% {
+        transform: scale(0.97);
+        opacity: 0.68;
+      }
+
+      50% {
+        transform: scale(1.04);
+        opacity: 1;
+      }
+    }
+
+    @keyframes heartGlow {
+      0%, 100% {
+        transform: scale(0.94);
+        opacity: 0.58;
+      }
+
+      50% {
+        transform: scale(1.08);
+        opacity: 0.92;
+      }
+    }
+
+    @keyframes heartSpin {
+      0% {
+        transform: perspective(900px) rotateY(0deg) rotateZ(-4deg);
+      }
+
+      50% {
+        transform: perspective(900px) rotateY(180deg) rotateZ(4deg);
+      }
+
+      100% {
+        transform: perspective(900px) rotateY(360deg) rotateZ(-4deg);
+      }
+    }
+
+    @keyframes heartFloat {
+      0%, 100% {
+        translate: 0 -4px;
+      }
+
+      50% {
+        translate: 0 7px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        padding: 28px 16px;
+      }
+
+      .scene {
+        min-height: calc(100svh - 56px);
+        grid-template-rows: auto minmax(245px, 1fr) auto;
+        gap: 16px;
+      }
+
+      .poem {
+        max-width: 350px;
+        gap: 2px 10px;
+        line-height: 1.72;
+      }
+
+      .stage {
+        width: min(330px, 84vw);
+      }
+
+      .heart-wrap {
+        min-width: 118px;
+        width: 46%;
+      }
+
+      button {
+        width: min(100%, 240px);
+      }
+    }
+
+    @media (max-height: 680px) and (orientation: landscape) {
+      .page {
+        padding: 18px;
+      }
+
+      .scene {
+        min-height: calc(100svh - 36px);
+        grid-template-columns: minmax(300px, 1fr) minmax(250px, 0.82fr);
+        grid-template-rows: auto auto;
+        column-gap: 22px;
+        text-align: left;
+      }
+
+      .poem,
+      .secret,
+      .actions {
+        justify-content: flex-start;
+        justify-self: start;
+      }
+
+      .stage {
+        grid-column: 2;
+        grid-row: 1 / 3;
+        width: min(300px, 42vw);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="nightCanvas" aria-hidden="true"></canvas>
+  <audio id="nightBgm" src="林宥嘉 - 说谎.m4a" preload="auto"></audio>
+
+  <main class="page" id="page">
+    <section class="scene" aria-label="夜色诗句">
+      <h1 class="poem" aria-label="星沉窗畔，衣袂微凉，雾过长街，湘月如旧，还梦无声。">
+        <span style="--i: 0">星沉窗畔，</span>
+        <span style="--i: 1">衣袂微凉，</span>
+        <span style="--i: 2">雾过长街，</span>
+        <span style="--i: 3">湘月如旧，</span>
+        <span style="--i: 4">还梦无声。</span>
+      </h1>
+
+      <div class="stage" aria-hidden="true">
+        <div class="heart-wrap">
+          <svg class="heart-svg" viewBox="0 0 120 110" role="img">
+            <defs>
+              <linearGradient id="heartGradient" x1="22" y1="8" x2="98" y2="104">
+                <stop offset="0%" stop-color="#fff7ff" />
+                <stop offset="36%" stop-color="#d8c5ff" />
+                <stop offset="72%" stop-color="#a985ff" />
+                <stop offset="100%" stop-color="#6f4be8" />
+              </linearGradient>
+              <radialGradient id="heartLight" cx="36%" cy="28%" r="56%">
+                <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+                <stop offset="34%" stop-color="#e9dbff" stop-opacity="0.7" />
+                <stop offset="100%" stop-color="#8c66ff" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <path
+              class="heart-shape"
+              d="M60 100C40 80 18 64 13 40C9 20 21 7 38 7C49 7 56 13 60 23C64 13 71 7 82 7C99 7 111 20 107 40C102 64 80 80 60 100Z"
+            />
+            <path
+              class="heart-highlight"
+              d="M60 100C40 80 18 64 13 40C9 20 21 7 38 7C49 7 56 13 60 23C64 13 71 7 82 7C99 7 111 20 107 40C102 64 80 80 60 100Z"
+            />
+          </svg>
+        </div>
+      </div>
+
+      <div>
+        <p class="secret" id="secret">有些话不必说破，风会替夜色记得。</p>
+        <div class="actions" aria-label="页面操作">
+          <button class="primary" id="revealBtn" type="button">听见夜色</button>
+          <button class="ghost" id="replayBtn" type="button" hidden>重新播放</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("nightCanvas");
+    const ctx = canvas.getContext("2d", { alpha: true });
+    const page = document.getElementById("page");
+    const heartWrap = document.querySelector(".heart-wrap");
+    const nightBgm = document.getElementById("nightBgm");
+    const revealBtn = document.getElementById("revealBtn");
+    const replayBtn = document.getElementById("replayBtn");
+
+    const CONFIG = {
+      dprLimit: 2,
+      stars: 120,
+      fog: 14,
+      petalsDesktop: 18,
+      petalsMobile: 12,
+      orbitParticles: 120,
+      burstParticles: 150,
+      reducedMotionScale: 0.45,
+      colors: {
+        star: "rgba(232, 226, 255,",
+        fog: "rgba(151, 164, 218,",
+        petal: ["rgba(221, 205, 255,", "rgba(196, 178, 236,", "rgba(240, 232, 255,"],
+        orbit: ["#fbf8ff", "#dcd2ff", "#b9a4ff", "#8395df"]
+      }
+    };
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const motionScale = reduceMotion ? CONFIG.reducedMotionScale : 1;
+
+    const state = {
+      width: 0,
+      height: 0,
+      dpr: 1,
+      revealed: false,
+      lastTime: 0,
+      stars: [],
+      fog: [],
+      petals: [],
+      orbit: [],
+      bursts: []
+    };
+
+    function random(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function pick(list) {
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function resize() {
+      state.width = window.innerWidth;
+      state.height = window.innerHeight;
+      state.dpr = Math.min(window.devicePixelRatio || 1, CONFIG.dprLimit);
+      canvas.width = Math.floor(state.width * state.dpr);
+      canvas.height = Math.floor(state.height * state.dpr);
+      canvas.style.width = state.width + "px";
+      canvas.style.height = state.height + "px";
+      ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      seed();
+    }
+
+    function centerPoint() {
+      if (heartWrap) {
+        const rect = heartWrap.getBoundingClientRect();
+        return {
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+          size: Math.max(rect.width, rect.height)
+        };
+      }
+
+      return {
+        x: state.width / 2,
+        y: state.height * (state.width < 720 ? 0.5 : 0.52),
+        size: Math.min(state.width, state.height) * (state.width < 720 ? 0.21 : 0.18)
+      };
+    }
+
+    function makeStar() {
+      return {
+        x: random(0, state.width),
+        y: random(0, state.height),
+        size: random(0.6, 1.9),
+        alpha: random(0.18, 0.82),
+        pulse: random(0, Math.PI * 2),
+        speed: random(0.006, 0.018) * motionScale
+      };
+    }
+
+    function makeFog() {
+      return {
+        x: random(-state.width, state.width),
+        y: random(state.height * 0.18, state.height * 0.88),
+        width: random(220, 560),
+        height: random(32, 84),
+        speed: random(0.08, 0.28) * motionScale,
+        alpha: random(0.035, 0.09)
+      };
+    }
+
+    function makePetal(fromTop) {
+      const mobile = state.width < 720;
+      return {
+        x: random(-80, state.width + 80),
+        y: fromTop ? random(-state.height * 0.4, -20) : random(-20, state.height + 20),
+        size: random(mobile ? 7 : 8, mobile ? 13 : 16),
+        vx: random(-0.16, 0.22) * motionScale,
+        vy: random(0.22, 0.58) * motionScale,
+        sway: random(12, 34),
+        phase: random(0, Math.PI * 2),
+        angle: random(0, Math.PI * 2),
+        spin: random(-0.018, 0.018) * motionScale,
+        alpha: random(0.3, 0.62),
+        color: pick(CONFIG.colors.petal)
+      };
+    }
+
+    function makeOrbit(index) {
+      return {
+        angle: random(0, Math.PI * 2),
+        speed: random(0.002, 0.0055) * (index % 2 ? -1 : 1) * motionScale,
+        radius: random(1.52, 2.18),
+        oval: random(0.48, 0.68),
+        size: random(0.8, 2.5),
+        alpha: random(0.32, 0.92),
+        color: pick(CONFIG.colors.orbit)
+      };
+    }
+
+    function seed() {
+      const petalCount = state.width < 720 ? CONFIG.petalsMobile : CONFIG.petalsDesktop;
+      state.stars = Array.from({ length: CONFIG.stars }, makeStar);
+      state.fog = Array.from({ length: CONFIG.fog }, makeFog);
+      state.petals = Array.from({ length: petalCount }, () => makePetal(false));
+      state.orbit = Array.from({ length: CONFIG.orbitParticles }, (_, index) => makeOrbit(index));
+    }
+
+    function drawStars(dt) {
+      for (const star of state.stars) {
+        star.pulse += star.speed * dt;
+        const alpha = star.alpha * (0.58 + Math.sin(star.pulse) * 0.36);
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+        ctx.fillStyle = `${CONFIG.colors.star} ${alpha})`;
+        ctx.fill();
+      }
+    }
+
+    function drawFog(dt) {
+      for (const fog of state.fog) {
+        fog.x += fog.speed * dt;
+        if (fog.x > state.width + fog.width) {
+          fog.x = -fog.width - random(20, 220);
+          fog.y = random(state.height * 0.18, state.height * 0.88);
+        }
+
+        const gradient = ctx.createRadialGradient(fog.x, fog.y, 0, fog.x, fog.y, fog.width * 0.58);
+        gradient.addColorStop(0, `${CONFIG.colors.fog} ${fog.alpha})`);
+        gradient.addColorStop(0.55, `${CONFIG.colors.fog} ${fog.alpha * 0.5})`);
+        gradient.addColorStop(1, "rgba(151, 164, 218, 0)");
+
+        ctx.save();
+        ctx.translate(fog.x, fog.y);
+        ctx.scale(1, fog.height / fog.width);
+        ctx.beginPath();
+        ctx.arc(0, 0, fog.width, 0, Math.PI * 2);
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawPetals(dt) {
+      for (const petal of state.petals) {
+        petal.phase += 0.018 * dt * motionScale;
+        petal.angle += petal.spin * dt;
+        petal.x += (petal.vx + Math.sin(petal.phase) * 0.16) * dt;
+        petal.y += petal.vy * dt;
+
+        if (petal.y > state.height + 40 || petal.x < -90 || petal.x > state.width + 90) {
+          Object.assign(petal, makePetal(true));
+        }
+
+        ctx.save();
+        ctx.translate(petal.x + Math.sin(petal.phase) * petal.sway, petal.y);
+        ctx.rotate(petal.angle);
+        ctx.scale(1, 0.62 + Math.sin(petal.phase) * 0.07);
+        ctx.beginPath();
+        ctx.moveTo(0, -petal.size * 0.56);
+        ctx.bezierCurveTo(petal.size * 0.5, -petal.size * 0.42, petal.size * 0.54, petal.size * 0.25, 0, petal.size * 0.7);
+        ctx.bezierCurveTo(-petal.size * 0.58, petal.size * 0.25, -petal.size * 0.48, -petal.size * 0.42, 0, -petal.size * 0.56);
+        ctx.fillStyle = `${petal.color} ${petal.alpha})`;
+        ctx.shadowColor = "rgba(204, 188, 255, 0.45)";
+        ctx.shadowBlur = 8;
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawOrbit(dt) {
+      const center = centerPoint();
+      for (const dot of state.orbit) {
+        dot.angle += dot.speed * dt;
+        const radius = center.size * dot.radius * (state.revealed ? 0.88 : 1);
+        const x = center.x + Math.cos(dot.angle) * radius;
+        const y = center.y + Math.sin(dot.angle) * radius * dot.oval;
+        const depth = 0.72 + Math.sin(dot.angle) * 0.28;
+        const size = dot.size * depth * (state.revealed ? 1.22 : 1);
+        const alpha = Math.min(1, dot.alpha * depth * (state.revealed ? 1.28 : 1));
+
+        ctx.beginPath();
+        ctx.arc(x, y, size, 0, Math.PI * 2);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = dot.color;
+        ctx.shadowColor = "rgba(185, 164, 255, 0.75)";
+        ctx.shadowBlur = state.revealed ? 16 : 9;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    function spawnBurst() {
+      const center = centerPoint();
+      for (let i = 0; i < CONFIG.burstParticles; i += 1) {
+        const angle = random(0, Math.PI * 2);
+        const speed = random(1.2, 5.2) * motionScale;
+        state.bursts.push({
+          x: center.x,
+          y: center.y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: random(52, 92),
+          maxLife: 92,
+          size: random(1, 3.4),
+          color: pick(CONFIG.colors.orbit)
+        });
+      }
+
+      for (let i = 0; i < 14; i += 1) {
+        state.petals.push(makePetal(true));
+      }
+    }
+
+    function drawBursts(dt) {
+      state.bursts = state.bursts.filter((item) => item.life > 0);
+      for (const item of state.bursts) {
+        item.life -= dt;
+        item.x += item.vx * dt;
+        item.y += item.vy * dt;
+        item.vx *= 0.985;
+        item.vy *= 0.985;
+
+        const alpha = Math.max(item.life / item.maxLife, 0);
+        ctx.beginPath();
+        ctx.arc(item.x, item.y, item.size * alpha, 0, Math.PI * 2);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = item.color;
+        ctx.shadowColor = "rgba(235, 229, 255, 0.86)";
+        ctx.shadowBlur = 14;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+      }
+    }
+
+    /**
+     * 播放夜色背景音乐。
+     *
+     * @returns {void}
+     */
+    function playNightBgm() {
+      if (!nightBgm) return;
+
+      nightBgm.volume = 0.58;
+      nightBgm.currentTime = 0;
+
+      const playPromise = nightBgm.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch((error) => {
+          console.warn("音频播放被浏览器拦截或文件无法读取。", error);
+        });
+      }
+    }
+
+    /**
+     * 重置夜色背景音乐。
+     *
+     * @returns {void}
+     */
+    function resetNightBgm() {
+      if (!nightBgm) return;
+
+      nightBgm.pause();
+      nightBgm.currentTime = 0;
+    }
+
+    function render(time) {
+      const dt = Math.min((time - state.lastTime) / 16.67 || 1, 2.2);
+      state.lastTime = time;
+
+      ctx.clearRect(0, 0, state.width, state.height);
+      drawStars(dt);
+      drawFog(dt);
+      drawOrbit(dt);
+      drawPetals(dt);
+      drawBursts(dt);
+
+      requestAnimationFrame(render);
+    }
+
+    function reveal() {
+      if (state.revealed) return;
+      state.revealed = true;
+      page.classList.add("revealed");
+      revealBtn.hidden = true;
+      replayBtn.hidden = false;
+      playNightBgm();
+      spawnBurst();
+    }
+
+    function replay() {
+      state.revealed = false;
+      page.classList.remove("revealed");
+      revealBtn.hidden = false;
+      replayBtn.hidden = true;
+      state.bursts = [];
+      resetNightBgm();
+      seed();
+    }
+
+    revealBtn.addEventListener("click", reveal);
+    replayBtn.addEventListener("click", replay);
+    window.addEventListener("resize", resize);
+
+    resize();
+    requestAnimationFrame(render);
+  </script>
+</body>
+</html>
